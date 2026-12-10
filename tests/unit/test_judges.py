@@ -193,8 +193,32 @@ def test_gemini_judge():
 
     assert isinstance(judge, GeminiJudge)
     assert judge.name == judge_name
-    assert judge.model_id == 'gemini/gemini-2.5-flash'
+    assert judge.model_id == 'gemini/gemini-3.5-flash-lite'
     assert judge._metrics_model == 'litellm_structured_output'
+
+
+def test_gemini_judge_default_model_completion():
+    judge = GeminiJudge()
+    metric = MagicMock()
+    metric.output_model.model_validate_json.return_value.model_dump_json.return_value = '{"result": "ok"}'
+
+    mock_response = MagicMock()
+    mock_response.usage.prompt_tokens = 10
+    mock_response.usage.completion_tokens = 5
+    mock_response.choices = [MagicMock(message=MagicMock(content='{"result": "ok"}'))]
+
+    with patch(
+        'simpleval.evaluation.judges.models.litellm_structured_output.judge.litellm.completion', return_value=mock_response
+    ) as mock_completion:
+        output = judge.call_litellm_completion(eval_prompt='test prompt', metric=metric)
+
+    assert output == '{"result": "ok"}'
+    mock_completion.assert_called_once_with(
+        temperature=0.0,
+        model='gemini/gemini-3.5-flash-lite',
+        messages=[{'role': 'user', 'content': 'test prompt'}],
+        response_format=metric.output_model,
+    )
 
 
 def test_azure_judge():

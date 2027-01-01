@@ -3,6 +3,7 @@ import logging
 from colorama import Fore
 from InquirerPy import prompt
 
+from simpleval.commands.init_command.user_functions import RECOMMENDED_INDICATION
 from simpleval.consts import LOGGER_NAME
 from simpleval.evaluation.judges.judge_provider import JudgeProvider
 from simpleval.utilities.console import print_boxed_message, print_list
@@ -34,5 +35,10 @@ def judge_explorer_command():
     print_list(title='Supported metrics', items=judge.list_metrics())
     logger.info(f'{Fore.CYAN}Authentication requirements: \n{Fore.YELLOW}{judge.preliminary_checks_explanation()}{Fore.RESET}')
     logger.info('')
-    print_list(title='Supported model ids', items=judge.supported_model_ids)
+    supported_model_ids = list(judge.supported_model_ids)
+    if judge.model_id:
+        supported_model_ids = [model_id for model_id in supported_model_ids if model_id != judge.model_id]
+        supported_model_ids.insert(0, f'{judge.model_id} {RECOMMENDED_INDICATION}')
+
+    print_list(title='Supported model ids', items=supported_model_ids)
     logger.info(f'{Fore.CYAN}NOTE: It is possible to use unsupported model ids, just make sure they are compatible{Fore.RESET}')
